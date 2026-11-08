@@ -1,0 +1,36 @@
+   # Model weights and checkpoints
+   *.pt
+   *.pth
+   *.bin
+   *.safetensors
+   *.ckpt
+
+   # Large data and saved predictions
+   *.npz
+   *.npy
+   *.pkl
+   *.jsonl
+   train_tokens.bin
+   val_tokens.bin
+
+   # Codabench submission files
+   submission*.zip
+   prediction.json
+
+   # Kaggle / Jupyter output
+   __results___files/
+   .ipynb_checkpoints/
+
+   # Python cache
+   __pycache__/
+   *.pyc
+
+   # Secrets and local settings
+   .env
+   *.token
+   kaggle.json
+
+   # OS files
+   .DS_Store
+   Thumbs.db
+   desktop.ini
