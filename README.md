@@ -1,16 +1,19 @@
-# CS781 Capstone: Legal Language Models from Scratch for Indian Law
+# Legal Language Models from Scratch for Indian Law
 
-**Ashish Nagesh Kharat** · Roll 261110013 · ashishnk26@iitk.ac.in · Codabench user `a_261110013`
+An end-to-end legal LLM project. I trained my own **32k BPE tokenizer** and **seven language-model architectures from scratch** on Indian legal text: Transformers, an FFT-based SSM, RetNet, Mamba-2, and hybrid retention + GQA models with mixture-of-experts. I then adapted them to **six downstream legal tasks** from the IL-TUR benchmark: NER, rhetorical roles, judgment prediction, statute identification, summarization and prior-case retrieval. No pretrained weights or outside text were used.
 
-This repository contains all the code for my CS781 LLM Capstone. I trained my own 32k BPE tokenizer and seven language-model architectures from scratch on Indian legal text (Phase 1). I then fine-tuned them for six downstream legal tasks (Phases 2–7) built on the IL-TUR benchmark. Every experiment is a Kaggle notebook with its outputs kept, so all logs, scores and plots can be seen without re-running anything.
+Every experiment is a Kaggle notebook with its outputs kept, so all logs, scores and plots can be seen without re-running anything.
 
-The full report (LaTeX, PDF) is in [`report/`](report/).
+**Highlights**
+- **Best backbone:** a 254M-parameter hybrid retention + GQA + MoE model (113M active per token, validation perplexity 5.40).
+- **Fine-tuning methods compared:** LoRA, LoRMA, AdaLoRA, rsLoRA, QLoRA, IA³, Houlsby/Pfeiffer/bottleneck adapters, gradual unfreezing, full fine-tuning and knowledge distillation.
+- **63 leaderboard submissions** across 7 phases, with the best ranks being **17th** (judgment prediction) and **24th** (summarization).
 
 ---
 
 ## Final results
 
-| Phase | Task | Metric | Best system | Codabench | Rank |
+| Phase | Task | Metric | Best system | Test score | Rank |
 |:-:|---|---|---|:-:|:-:|
 | 1 | Legal LM pretraining | BERTScore-F1 | Arch 7: hybrid retention + GQA + MoE | **0.8349** | 34 |
 | 2 | Legal named entity recognition | Strict macro-F1 | Ensemble of 4 Arch 7 taggers (LoRMA + LoRA) | **0.5418** | 56 |
@@ -20,7 +23,7 @@ The full report (LaTeX, PDF) is in [`report/`](report/).
 | 6 | Abstractive summarization | BERTScore-F1 | Arch 7 + LoRMA with DANCER chunking | **0.8500** | 24 |
 | 7 | Prior case retrieval | Micro-F1@7 | Bi-encoder + BM25 fusion, Arch 7 cross-encoder re-rank | **0.3833** | 44 |
 
-Ranks were recorded on 7 November 2026. In total I made **63 Codabench submissions** (listed [below](#all-63-codabench-submissions)).
+Test scores and ranks come from the hidden-test leaderboards on Codabench, recorded on 7 November 2026. In total I made **63 leaderboard submissions** (listed [below](#all-63-leaderboard-submissions)).
 
 ---
 
@@ -36,8 +39,7 @@ Ranks were recorded on 7 November 2026. In total I made **63 Codabench submissio
 ├── phase4_judgment_prediction/       6 notebooks
 ├── phase5_statute_identification/    8 notebooks
 ├── phase6_summarization/             7 notebooks  (Exp 4 = 4a teacher generation + 4b student)
-├── phase7_case_retrieval/            8 notebooks
-└── report/                           final report
+└── phase7_case_retrieval/            8 notebooks
 ```
 
 - Each phase has one notebook per experiment, 49 notebooks in total. The best notebook in each phase ends in **`_BEST`**.
@@ -95,7 +97,7 @@ Every later phase fine-tunes these Phase 1 checkpoints. No pretrained weights fr
 
 The task is posed as BIO token classification, with spans rebuilt from character offsets. The model reads 1,024-token windows (stride 768), and a word-level span decoder turns the tags into spans.
 
-| Notebook | Method | Codabench |
+| Notebook | Method | Test score |
 |---|---|:-:|
 | `exp1_lorma_arch7` | LoRMA on Arch 7 + BiLSTM head (also Exp 1b bidirectional and 1c variants) | 0.5244 |
 | `exp1d_lorma_arch7_case_header` | Exp 1 + case header in every window | 0.5201 |
@@ -109,7 +111,7 @@ The task is posed as BIO token classification, with spans rebuilt from character
 
 Each sentence goes through a sentence encoder, then a BiGRU reads neighbouring sentences (up to 64 sentences of document context) before the 13-way classifier.
 
-| Notebook | Method | Codabench |
+| Notebook | Method | Test score |
 |---|---|:-:|
 | `exp1_lorma_arch7` | LoRMA on Arch 7, 32 / 64-sentence context | 0.4201 / 0.4541 |
 | `exp2_rslora_arch6` | rsLoRA (rank 64) on Arch 6 | 0.4559 |
@@ -121,7 +123,7 @@ Each sentence goes through a sentence encoder, then a BiGRU reads neighbouring s
 
 Binary decision prediction. The model reads the last 512-token chunks of each judgment and pools over the chunks to make the prediction.
 
-| Notebook | Method | Codabench |
+| Notebook | Method | Test score |
 |---|---|:-:|
 | `exp1_lorma_arch7` | LoRMA on Arch 7, attention pooling | 0.7581 |
 | `exp2_gradual_unfreezing_arch6` | Gradual unfreezing + layer-wise LR on Arch 6 | 0.7725 |
@@ -134,7 +136,7 @@ Binary decision prediction. The model reads the last 512-token chunks of each ju
 
 Multi-label prediction over 100 statutes, with a threshold tuned for each statute.
 
-| Notebook | Method | Codabench |
+| Notebook | Method | Test score |
 |---|---|:-:|
 | `exp1_lorma_arch7` | LoRMA on Arch 7, label-wise attention head | 0.3594 |
 | `exp2_gradual_unfreezing_arch6` | Gradual unfreezing on Arch 6, hierarchical head, ASL, co-occurrence layer | 0.3680 |
@@ -149,7 +151,7 @@ Multi-label prediction over 100 statutes, with a threshold tuned for each statut
 
 Documents are split into chunks of about 676 tokens. Each summary sentence is matched to the chunk it comes from (DANCER), the model summarizes each chunk, and the chunk summaries are joined in order.
 
-| Notebook | Method | Codabench |
+| Notebook | Method | Test score |
 |---|---|:-:|
 | **`exp1_lorma_arch7_BEST`** | LoRMA on Arch 7 | **0.8500** |
 | `exp2_adalora_arch6` | AdaLoRA on Arch 6 with salient-sentence selection | 0.8387 |
@@ -163,7 +165,7 @@ Documents are split into chunks of about 676 tokens. Each summary sentence is ma
 
 The first stage is a bi-encoder (mean-chunk cosine plus chunk MaxSim) trained with InfoNCE on BM25 and ANCE-style hard negatives, and fused with BM25. The second stage is an Arch 7 cross-encoder that re-ranks the top 20 candidates and returns exactly 7 cases per query.
 
-| Notebook | Method | Codabench |
+| Notebook | Method | Test score |
 |---|---|:-:|
 | `exp1_lorma_arch7` | LoRMA bi-encoder on Arch 7 + BM25 fusion | 0.3574 |
 | `exp2_gradual_unfreezing_arch6` | Gradual unfreezing on Arch 6, hierarchical encoder | 0.3385 |
@@ -176,7 +178,7 @@ The first stage is a bi-encoder (mean-chunk cosine plus chunk MaxSim) trained wi
 
 ---
 
-## All 63 Codabench submissions
+## All 63 leaderboard submissions
 
 A*k* = Phase 1 Architecture *k*. **Bold** = best in phase.
 
@@ -262,13 +264,13 @@ A*k* = Phase 1 Architecture *k*. **Bold** = best in phase.
 ## How to run
 
 1. **Platform:** all notebooks were run on Kaggle with 2 × T4 (16 GB) GPUs. A few early Phase 1 prototypes also ran on a local RTX 3050.
-2. **Data:** the official course dataset [`Exploration-Lab/CS-781-Capstone`](https://huggingface.co/datasets/Exploration-Lab/CS-781-Capstone) on Hugging Face. No other data was used.
+2. **Data:** the Indian legal pretraining corpus (Acts, High Courts, Supreme Court, Tribunals) and the IL-TUR-based task splits, read from the Hugging Face dataset [`Exploration-Lab/CS-781-Capstone`](https://huggingface.co/datasets/Exploration-Lab/CS-781-Capstone). Access to it may be restricted. No other data was used.
 3. **Secrets:** add your Hugging Face token as a Kaggle secret named `HF`. The notebooks read it with `UserSecretsClient`.
 4. **Inputs:**
    - **Phase 1:** attach the tokenizer and token files.
    - **Phases 2–7:** attach the Phase 1 checkpoint of the backbone the notebook uses (Arch 1, 4, 5, 6 or 7).
    - **Distillation and ensemble notebooks:** also attach the outputs of the experiments they build on (teacher probabilities, saved embeddings or score files).
-5. **Run All:** each notebook stays under Kaggle's 12-hour limit and saves resumable checkpoints. It ends by writing `prediction.json` and `submission.zip` for Codabench.
+5. **Run All:** each notebook stays under Kaggle's 12-hour limit and saves resumable checkpoints. It ends by writing `prediction.json` and `submission.zip` for the test leaderboard.
 
 **Libraries:** PyTorch, Hugging Face `tokenizers` / `transformers` / `huggingface_hub`, NumPy, scikit-learn, matplotlib, `bert-score`, and `bitsandbytes` (QLoRA only).
 
@@ -288,4 +290,3 @@ Model checkpoints, token files, saved probabilities and submission ZIPs are **no
 - Hu et al., *LoRA*, ICLR 2022 · Zhang et al., *AdaLoRA*, ICLR 2023 · Dettmers et al., *QLoRA*, NeurIPS 2023 · Liu et al., *IA³*, NeurIPS 2022.
 - Hinton et al., *Distilling the Knowledge in a Neural Network*, 2015 · Gidiotis and Tsoumakas, *DANCER*, 2020 · Khattab and Zaharia, *ColBERT*, SIGIR 2020.
 
-The full reference list is in the report.
